@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PixiJS Simple Game</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    html,body { height:100%; margin:0; }
+    body { display:flex; align-items:center; justify-content:center; background:#222; }
+    canvas { border-radius:8px; box-shadow: 0 6px 24px rgba(0,0,0,0.5); }
+  </style>
+</head>
+<body>
+  <script src="https://pixijs.download/release/pixi.min.js"></script>
+  <script>
+    // ===== Setup =====
+    const app = new PIXI.Application({
+      width: 800,
+      height: 600,
+      backgroundColor: 0x1099bb,
+      resolution: window.devicePixelRatio || 1
+    });
+    document.body.appendChild(app.view);
+
+    // ===== Player =====
+    const playerRadius = 24;
+    const playerGraphics = new PIXI.Graphics();
+    playerGraphics.beginFill(0xDE3249);
+    playerGraphics.drawCircle(0, 0, playerRadius);
+    playerGraphics.endFill();
+
+    const playerTexture = app.renderer.generateTexture(playerGraphics);
+    const player = new PIXI.Sprite(playerTexture);
+    player.anchor.set(0.5);
+    player.x = app.renderer.width / 2;
+    player.y = app.renderer.height - 100;
+    app.stage.addChild(player);
+
+    // ===== Coin =====
+    const coinRadius = 12;
+    const coinGraphics = new PIXI.Graphics();
+    coinGraphics.beginFill(0xFFFF00);
+    coinGraphics.drawCircle(0, 0, coinRadius);
+    coinGraphics.endFill();
+
+    const coinTexture = app.renderer.generateTexture(coinGraphics);
+    const coin = new PIXI.Sprite(coinTexture);
+    coin.anchor.set(0.5);
+
+    function placeCoinRandom() {
+      const padding = 30;
+      coin.x = Math.random() * (app.renderer.width - padding * 2) + padding;
+      coin.y = Math.random() * (app.renderer.height - padding * 2) + padding;
+    }
+    placeCoinRandom();
+    app.stage.addChild(coin);
+
+    // ===== Score =====
+    let score = 0;
+    const scoreStyle = new PIXI.TextStyle({
+      fontFamily: 'Arial',
+      fontSize: 22,
+      fill: 'white'
+    });
+    const scoreText = new PIXI.Text(`Score: ${score}`, scoreStyle);
+    scoreText.x = 12;
+    scoreText.y = 12;
+    app.stage.addChild(scoreText);
+
+    // ===== Input & Movement =====
+    const keys = {};
+    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    window.addEventListener('keyup',   (e) => { keys[e.code] = false; });
+
+    const speed = 4;
+    function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+
+    // ===== Collision helper =====
+    function rectanglesIntersect(a, b) {
+      const ab = a.getBounds();
+      const bb = b.getBounds();
+      return ab.x + ab.width > bb.x &&
+             ab.x < bb.x + bb.width &&
+             ab.y + ab.height > bb.y &&
+             ab.y < bb.y + bb.height;
+    }
+
+    // ===== Main game loop (movement + collision) =====
+    app.ticker.add((delta) => {
+      // movement
+      if (keys['ArrowLeft'] || keys['KeyA'])  player.x -= speed * delta;
+      if (keys['ArrowRight'] || keys['KeyD']) player.x += speed * delta;
+      if (keys['ArrowUp'] || keys['KeyW'])    player.y -= speed * delta;
+      if (keys['ArrowDown'] || keys['KeyS'])  player.y += speed * delta;
+
+      player.x = clamp(player.x, player.width / 2, app.renderer.width - player.width / 2);
+      player.y = clamp(player.y, player.height / 2, app.renderer.height - player.height / 2);
+
+      // collision
+      if (rectanglesIntersect(player, coin)) {
+        score += 1;
+        scoreText.text = `Score: ${score}`;
+        placeCoinRandom();
+
+        // tiny visual feedback
+        coin.scale.set(1.3);
+        setTimeout(() => coin.scale.set(1), 120);
+      }
+    });
+
+    // Optional: make canvas responsive on window resize (keeps aspect simply by resizing renderer)
+    window.addEventListener('resize', () => {
+      // keep a fixed logical size; you can improve this to scale contents if you like
+      // app.renderer.resize(window.innerWidth * 0.9, window.innerHeight * 0.9);
+    });
+  </script>
+</body>
+</html>
